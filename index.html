@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f7f1fb">
+<title>Außenseiter – карточки</title>
+<style>
+:root{--ink:#252344;--purple:#8f75ad;--line:#cbb8d8;--paper:#fffdf8;--pale:#f2eafa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:#fbf8f5}
+body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:linear-gradient(145deg,#f4edf9,#fffaf2 55%,#f8eee8);min-height:100vh}
+main{width:100%;max-width:760px;margin:0 auto;padding:22px 0 32px}
+header{text-align:center;margin-bottom:18px}
+h1{font:700 clamp(29px,8vw,42px)/1.1 Georgia,serif;margin:0 0 8px}
+header p{margin:0;color:#70677a;font-size:14px;line-height:1.45}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 12px}
+button,select{font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);padding:12px 10px;min-height:44px}
+button:active{transform:scale(.98)}
+button.main{background:var(--ink);color:white;border-color:var(--ink)}
+select{grid-column:1/-1;width:100%;appearance:auto}
+.status{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#70677a;margin:12px 2px 7px}
+.track{height:7px;border-radius:9px;background:#e9e0ef;overflow:hidden;margin-bottom:16px}
+.track span{display:block;height:100%;width:0;background:var(--purple);transition:width .2s}
+.card-wrap{perspective:1000px;margin:0 auto 16px;max-width:620px}
+.card{height:clamp(235px,48vh,330px);min-height:225px;width:100%;position:relative;transform-style:preserve-3d;transition:transform .45s;cursor:pointer;touch-action:manipulation;outline:none}
+.card.is-flipped{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--line);border-radius:24px;background:var(--paper);box-shadow:0 8px 24px #34254a16;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 20px}
+.side.back{transform:rotateY(180deg);background:#f7f0fb}
+.tag{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#8c79a0;margin-bottom:18px;font-weight:700}
+.word{font-size:clamp(22px,6vw,32px);font-weight:750;line-height:1.25;overflow-wrap:anywhere}
+.meaning{font-size:clamp(18px,4.8vw,24px);line-height:1.4;font-weight:600}
+.tap{font-size:12px;color:#8b8193;margin-top:22px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:620px;margin:0 auto}
+.nav button{min-height:50px}
+.tip{text-align:center;font-size:12px;color:#776e80;line-height:1.45;margin:16px auto 0;max-width:560px}
+@media(min-width:650px){.controls{grid-template-columns:repeat(4,1fr)}select{grid-column:auto}.card{height:300px}}
+@media(prefers-reduced-motion:reduce){.card,.track span{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Wortkarten: Außenseiter</h1>
+<p>Немецкая лексика B2 · Нажми на карточку, чтобы увидеть перевод</p>
+</header>
+<div class="controls">
+<button class="main" id="shuffle">Перемешать</button>
+<button id="flip">Показать перевод</button>
+<select id="category" aria-label="Выбрать категорию">
+<option value="all">Все выражения</option>
+<option value="traits">Черты и поведение</option>
+<option value="reasons">Причины исключения</option>
+<option value="types">Типы аутсайдеров</option>
+<option value="family">Семья и самооценка</option>
+</select>
+</div>
+<div class="status"><span id="position">Карточка 1 из 41</span><span id="progressText">Открыто: нет</span></div>
+<div class="track"><span id="progress"></span></div>
+<div class="card-wrap">
+<div class="card" id="card" role="button" tabindex="0" aria-label="Перевернуть карточку">
+<div class="side front"><div class="tag">Deutsch</div><div class="word" id="frontWord"></div><div class="tap">Нажми, чтобы перевернуть</div></div>
+<div class="side back"><div class="tag">Перевод</div><div class="meaning" id="backWord"></div><div class="tap">Нажми, чтобы вернуть</div></div>
+</div>
+</div>
+<div class="nav">
+<button id="prev">← Назад</button>
+<button class="main" id="next">Дальше →</button>
+</div>
+<p class="tip">Карточки адаптированы для сенсорного экрана. Можно листать кнопками или свайпом влево и вправо.</p>
+</main>
+<script>
+const data = [
+["der Außenseiter","Аутсайдер, человек вне группы.","traits"],
+["gegen den Trend gehen","Идти против тенденций, отличаться от большинства.","traits"],
+["schüchtern sein","Быть застенчивым, робким.","traits"],
+["zurückgezogen sein","Вести замкнутый образ жизни.","traits"],
+["kommunikative Fähigkeiten","Коммуникативные навыки, умение общаться.","traits"],
+["sich nicht in die Gruppe integrieren","Не интегрироваться в группу.","traits"],
+["sich den Regeln der Gruppe nicht fügen","Не подчиняться правилам группы.","traits"],
+["sich einsam fühlen","Чувствовать себя одиноким.","traits"],
+["ein geringes Selbstwertgefühl haben","Иметь низкую самооценку.","traits"],
+["eigenartig sein","Быть странным, необычным во внешности, интересах или поведении.","traits"],
+["von der Gesellschaft ausgeschlossen werden","Быть исключённым из общества.","reasons"],
+["die Risikogruppe","Группа риска: например, лучший, худший или новенький.","reasons"],
+["eine Ausnahme sein","Быть исключением.","reasons"],
+["sich nicht wehren können","Не уметь постоять за себя.","reasons"],
+["andere ausschließen","Исключать других, не принимать их в группу.","reasons"],
+["der Sündenbock","Козёл отпущения, на которого сваливают чужую вину.","reasons"],
+["seine schlechte Laune an jemandem auslassen","Срывать на ком-то своё плохое настроение.","reasons"],
+["akzeptiert werden","Быть принятым, признанным группой.","reasons"],
+["sich als wertlos ansehen","Считать себя никчёмным, ничего не стоящим.","traits"],
+["andere für wertvoller halten","Считать других более ценными, значимыми.","traits"],
+["schwächlich gebaut sein","Иметь слабое, хрупкое телосложение.","traits"],
+["keinen Wert auf Marken legen","Не придавать значения брендам, маркам одежды.","traits"],
+["sich mit materiellen Dingen umgeben","Окружать себя материальными вещами.","reasons"],
+["durch Geschenke versuchen, akzeptiert zu werden","Пытаться добиться принятия с помощью подарков.","reasons"],
+["jemanden ausnutzen und auslachen","Использовать кого-либо и высмеивать его.","reasons"],
+["das Selbstbewusstsein stärken","Укреплять уверенность в себе.","family"],
+["hochbegabt sein","Быть одарённым, иметь выдающиеся способности.","traits"],
+["autoritär erzogen werden","Воспитываться в авторитарной семье.","family"],
+["wenig Liebe erfahren","Получать мало любви, испытывать недостаток любви.","family"],
+["das Kind stärken","Поддерживать ребёнка, укреплять его уверенность в себе.","family"],
+["nachgiebiges Verhalten","Попустительское, слишком уступчивое поведение.","family"],
+["der antisoziale Typ","Антисоциальный тип: агрессивный, нападает на других.","types"],
+["aggressiv sein","Быть агрессивным.","types"],
+["schlagen","Бить кого-либо.","types"],
+["den Clown spielen","Играть роль шута, смешить окружающих ради внимания.","types"],
+["der introvertierte Typ","Интровертированный тип, замкнутый человек.","types"],
+["ein Einzelgänger sein","Быть одиночкой, предпочитать уединение.","types"],
+["körperlich schwach sein","Быть физически слабым.","types"],
+["schwache Leistungen haben","Показывать слабые результаты в учёбе или спорте.","types"],
+["sich freiwillig zurückziehen","Добровольно отстраняться, уходить от общения.","types"]
+];
+let deck=[], index=0, opened=new Set(), touchStartX=0;
+const $=id=>document.getElementById(id);
+function current(){return deck[index]}
+function draw(){
+ if(!deck.length){$('frontWord').textContent='Нет карточек';$('backWord').textContent='';$('position').textContent='0 карточек';return}
+ $('card').classList.remove('is-flipped');
+ $('frontWord').textContent=current()[0]; $('backWord').textContent=current()[1];
+ $('position').textContent=`Карточка ${index+1} из ${deck.length}`;
+ $('progressText').textContent=opened.has(current()[0])?'Открыто: да':'Открыто: нет';
+ $('progress').style.width=(opened.size/deck.length*100)+'%';
+ $('flip').textContent='Показать перевод';
+ $('prev').disabled=index===0; $('next').disabled=index===deck.length-1;
+}
+function toggle(){
+ const c=$('card'); c.classList.toggle('is-flipped');
+ if(c.classList.contains('is-flipped'))opened.add(current()[0]);
+ $('progressText').textContent=c.classList.contains('is-flipped')?'Открыто: да':'Открыто: нет';
+ $('progress').style.width=(opened.size/deck.length*100)+'%';
+ $('flip').textContent=c.classList.contains('is-flipped')?'Скрыть перевод':'Показать перевод';
+}
+function move(n){index=Math.max(0,Math.min(deck.length-1,index+n));draw()}
+function rebuild(){
+ const cat=$('category').value;
+ deck=data.filter(x=>cat==='all'||x[2]===cat);
+ index=0;opened.clear();draw();
+}
+$('card').addEventListener('click',toggle);
+$('card').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+$('flip').addEventListener('click',toggle);
+$('prev').addEventListener('click',()=>move(-1));
+$('next').addEventListener('click',()=>move(1));
+$('category').addEventListener('change',rebuild);
+$('shuffle').addEventListener('click',()=>{for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}index=0;opened.clear();draw()});
+$('card').addEventListener('touchstart',e=>{touchStartX=e.changedTouches[0].screenX},{passive:true});
+$('card').addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-touchStartX;if(Math.abs(dx)>65)move(dx<0?1:-1)},{passive:true});
+rebuild();
+</script>
+</body>
+</html>
